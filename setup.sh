@@ -9,8 +9,9 @@ function help() {
   echo -e "\t   - GEM_CONFIGS: The path to gem5/configs"
   echo -e "\t   - GEM_TESTS: The path to the gem5 tests"
   echo -e "\t   - GEM5_CONFIG: Our special resources config file"
-  echo -e "\t   - CC: The default C compiler (must be gcc-11)"
-  echo -e "\t   - CXX: Default C++ compiler (must be g++-11)"
+  echo -e "\t   - GEM5_RESOURCE_DIR: Our special resources directory"
+  echo -e "\t   - CC: The default C compiler (must be gcc)"
+  echo -e "\t   - CXX: Default C++ compiler (must be g++)"
   echo -e "\t   - Write the environment variables to your default shell"
   echo -e "\t      file (.bashrc, .zshrc, etc) if not present"
   echo -e "\t - Configure the local resources on your profile"
@@ -88,9 +89,9 @@ function write_env_vars() {
     echo -e "export GEM_TESTS=\$C429_RESOURCES/gem5/tests";
     echo -e "export GEM5_CONFIG=\$C429_RESOURCES/benchmarks/sources.json";
     echo -e "export GEM5_RESOURCE_DIR=\$GEM_PATH/.gem5-resources";
-    echo -e "export CC=gcc-11";
-    echo -e "export CXX=g++-11";
-    echo -e "alias gem5=\$GEM_PATH/build/ALL/gem5.opt";
+    echo -e "export CC=gcc";
+    echo -e "export CXX=g++";
+    echo -e "alias gem5=\$GEM_PATH/build/ALL/gem5.stripped";
   } >> "$1"
 }
 
@@ -187,7 +188,7 @@ GIT=0
 COMPILE=0
 INSTALL_DEPS=0
 GEM5_INSTALL_PATH=$( get_gem5_install_path )
-GEM5_BRANCH="v25.0.0.0"
+GEM5_BRANCH="develop-scons-to-cmake"
 
 ########### RUN FUNCTIONS ###########
 
@@ -247,7 +248,7 @@ function skip_dependencies_installation() {
 function setup_gem5_compilation() {
   echo "$(echo_green "Compiling:") cloning the gem5 repo"
   echo
-  git clone https://github.com/gem5/gem5.git --depth 1 --branch "$GEM5_BRANCH" \
+  git clone https://github.com/PolyArch/gem5.git --depth 1 --branch "$GEM5_BRANCH" \
     "$GEM5_INSTALL_PATH"
 
   echo "$(echo_green "Compiling:") Opening a tmux session to compile gem5"
@@ -271,7 +272,7 @@ function setup_gem5_compilation() {
     echo
     echo -e \"\033[0;92mStarting compilation in 3 seconds...\033[0m\"
     sleep 3
-    cd \"$GEM5_INSTALL_PATH\" && PYTHON_CONFIG=\"$BASE_DIR/python3.13-config\" M5_OVERRIDE_PY_SOURCE=true CC=gcc-11 CXX=g++-11 nice -n 13 scons build/ALL/gem5.opt
+    cd \"$GEM5_INSTALL_PATH\" && cmake -G Ninja --preset opt-all -B build/ALL -DCMAKE_C_COMPILER=/usr/bin/gcc -DCMAKE_CXX_COMPILER=/usr/bin/g++ -DCMAKE_CXX_FLAGS=-Wno-error=array-bounds && nice -n 13 ninja -C build/ALL -j8 
     echo
     echo -e \"\033[0;92mCompilation finished! Press CTRL+B then D to exit, or type exit\033[0m\"
     exec \$SHELL
